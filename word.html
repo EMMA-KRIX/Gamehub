@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>G-Word Blitz: Ultimate</title>
+    <style>
+        :root {
+            --bg: #050505;
+            --tile: #1a1a1a;
+            --gold: #ffcc00;
+            --hint: #00ffcc;
+            --text: #777;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+
+        /* UI Header */
+        .header {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            box-sizing: border-box;
+        }
+
+        .controls { display: flex; gap: 8px; }
+
+        .btn {
+            width: 42px;
+            height: 42px;
+            background: #222;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 1px solid #333;
+            transition: 0.2s;
+            text-decoration: none;
+        }
+
+        .btn:hover { border-color: var(--gold); transform: scale(1.1); }
+        .btn svg { fill: var(--gold); width: 22px; height: 22px; }
+
+        .stats { text-align: center; }
+        .lvl-tag { color: var(--hint); font-size: 12px; text-transform: uppercase; letter-spacing: 2px; }
+        .timer { color: #ff3333; font-size: 24px; font-weight: bold; line-height: 1; }
+        .score { color: var(--gold); font-size: 16px; margin-top: 2px; }
+
+        /* Game Board */
+        #game-area {
+            position: relative;
+            background: #111;
+            padding: 10px;
+            border-radius: 15px;
+            border: 3px solid #222;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(12, 38px);
+            gap: 4px;
+        }
+
+        .tile {
+            width: 38px;
+            height: 38px;
+            background: var(--tile);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            font-weight: bold;
+            border-radius: 5px;
+            color: var(--text);
+            transition: transform 0.4s, background 0.2s;
+        }
+
+        .tile.active { background: #333; color: white; box-shadow: 0 0 10px var(--gold); }
+        .tile.hidden { visibility: hidden; pointer-events: none; }
+        .tile.hinted { background: #004444; color: var(--hint); box-shadow: 0 0 15px var(--hint); }
+
+        #canvas {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Word List Bank */
+        .word-bank {
+            margin-top: 15px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 500px;
+        }
+
+        .word-item { padding: 4px 12px; background: #222; border-radius: 20px; font-size: 12px; color: #666; border: 1px solid #333; }
+        .word-item.found { color: var(--gold); border-color: var(--gold); text-decoration: line-through; opacity: 0.5; }
+
+        /* Overlays */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            border-radius: 15px; z-index: 100;
+            text-align: center; padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .play-btn {
+            padding: 12px 30px;
+            background: var(--gold);
+            color: black;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="apk.html" class="btn" title="Home">
+            <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        </a>
+        <div class="controls">
+            <div class="btn" onclick="shuffleTiles()" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></div>
+            <div class="btn" onclick="hintWord()" title="Hint"><svg viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg></div>
+            <div class="btn" onclick="togglePause()" title="Pause"><svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></div>
+        </div>
+        <div class="stats">
+            <div id="lvl-tag" class="lvl-tag">Level 1</div>
+            <div id="timer" class="timer">120s</div>
+            <div id="score" class="score">SCORE: 0</div>
+        </div>
+    </div>
+
+    <div id="game-area">
+        <div id="overlay-menu" class="overlay">
+            <h2 id="msg-main" style="color:var(--gold)">G-WORD BLITZ</h2>
+            <p id="msg-sub">Linear Select Mode: Find words in straight lines!</p>
+            <button class="play-btn" onclick="startLevel()">START GAME</button>
+        </div>
+        <canvas id="canvas"></canvas>
+        <div id="grid" class="grid"></div>
+    </div>
+
+    <div id="word-bank" class="word-bank"></div>
+
+<script>
+    const gridEl = document.getElementById('grid');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const timerEl = document.getElementById('timer');
+    const scoreEl = document.getElementById('score');
+    const lvlEl = document.getElementById('lvl-tag');
+    const overlay = document.getElementById('overlay-menu');
+
+    let score = 0, level = 1, timeLeft = 120, gameActive = false, isPaused = false;
+    let isDragging = false, selection = [], found = [];
+    const dictionary = ["DREAM", "STORY", "BRIGHT", "CLOUD", "LIGHT", "NIGHT", "SPACE", "GHOST", "SHINE", "VISION", "SILENT", "GLOOMY"];
+
+    // Audio Engine
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSfx(freq, type, vol, dur) {
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+    }
+
+    // Triple Thick G-Shape (12x10)
+    const gMask = [
+        [1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,0,0,0,0,0,0,0,0,0],
+        [1,1,1,0,0,0,1,1,1,1,1,1],
+        [1,1,1,0,0,0,1,1,1,1,1,1],
+        [1,1,1,0,0,0,0,0,0,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    function initGrid() {
+        gridEl.innerHTML = '';
+        canvas.width = 500; canvas.height = 420;
+        let data = Array(10).fill().map(() => Array(12).fill(''));
+        
+        dictionary.forEach(word => {
+            for(let i=0; i<100; i++) {
+                let r = Math.floor(Math.random()*10), c = Math.floor(Math.random()*12);
+                let dirs = [[0,1],[1,0],[1,1],[0,-1],[-1,0],[-1,-1],[1,-1],[-1,1]];
+                let [dr, dc] = dirs[Math.floor(Math.random()*dirs.length)];
+                let pos = [];
+                for(let j=0; j<word.length; j++){
+                    let nr=r+dr*j, nc=c+dc*j;
+                    if(nr>=0 && nr<10 && nc>=0 && nc<12 && gMask[nr][nc] && (data[nr][nc]==='' || data[nr][nc]===word[j])) pos.push({nr,nc});
+                    else break;
+                }
+                if(pos.length === word.length) {
+                    pos.forEach((p, idx) => data[p.nr][p.nc] = word[idx]);
+                    break;
+                }
+            }
+        });
+
+        data.forEach((row, r) => {
+            row.forEach((char, c) => {
+                const tile = document.createElement('div');
+                tile.className = gMask[r][c] ? 'tile' : 'tile hidden';
+                tile.innerText = char || String.fromCharCode(65 + Math.floor(Math.random()*26));
+                tile.dataset.r = r; tile.dataset.c = c;
+                tile.onmousedown = (e) => { if(!gameActive || isPaused) return; isDragging = true; startSelection(tile); e.preventDefault(); };
+                tile.onmouseenter = () => { if(isDragging) trackSelection(tile); };
+                gridEl.appendChild(tile);
+            });
+        });
+        updateBank();
+    }
+
+    function startLevel() {
+        overlay.style.display = 'none';
+        gameActive = true; isPaused = false; found = [];
+        timeLeft = Math.max(30, 120 - (level - 1) * 10);
+        lvlEl.innerText = `Level ${level}`;
+        initGrid();
+        if(!window.clock) window.clock = setInterval(() => {
+            if(gameActive && !isPaused) {
+                timeLeft--; timerEl.innerText = timeLeft + "s";
+                if(timeLeft <= 0) handleEnd(false);
+            }
+        }, 1000);
+    }
+
+    function startSelection(tile) {
+        selection = [tile];
+        tile.classList.add('active');
+        playSfx(220, 'sine', 0.05, 0.1);
+        drawSelectionLines();
+    }
+
+    function trackSelection(tile) {
+        const first = selection[0];
+        const r1 = parseInt(first.dataset.r), c1 = parseInt(first.dataset.c);
+        const r2 = parseInt(tile.dataset.r), c2 = parseInt(tile.dataset.c);
+        const dr = r2 - r1, dc = c2 - c1;
+
+        if (dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc)) {
+            document.querySelectorAll('.tile').forEach(t => t.classList.remove('active'));
+            selection = [];
+            const steps = Math.max(Math.abs(dr), Math.abs(dc));
+            const sr = dr === 0 ? 0 : dr / Math.abs(dr);
+            const sc = dc === 0 ? 0 : dc / Math.abs(dc);
+            for(let i=0; i <= steps; i++) {
+                const node = document.querySelector(`[data-r="${r1 + sr*i}"][data-c="${c1 + sc*i}"]`);
+                if(node && !node.classList.contains('hidden')) {
+                    selection.push(node);
+                    node.classList.add('active');
+                }
+            }
+            drawSelectionLines();
+        }
+    }
+
+    window.onmouseup = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        const word = selection.map(t => t.innerText).join('');
+        const rev = word.split('').reverse().join('');
+        const match = dictionary.find(w => w === word || w === rev);
+        
+        if (match && !found.includes(match)) {
+            score += 100 * level; scoreEl.innerText = `SCORE: ${score}`;
+            found.push(match); updateBank(); playSfx(587, 'triangle', 0.1, 0.4);
+            selection.forEach(t => {
+                t.style.transform = 'scale(0.5)';
+                setTimeout(() => { t.innerText = String.fromCharCode(65 + Math.floor(Math.random()*26)); t.style.transform = 'scale(1)'; }, 300);
+            });
+            if(found.length === dictionary.length) handleEnd(true);
+        }
+        document.querySelectorAll('.tile').forEach(t => t.classList.remove('active'));
+        selection = []; ctx.clearRect(0, 0, canvas.width, canvas.height);
+    };
+
+    function handleEnd(win) {
+        gameActive = false;
+        overlay.style.display = 'flex';
+        if(win) {
+            level++;
+            document.getElementById('msg-main').innerText = "LEVEL COMPLETE!";
+            document.getElementById('msg-sub').innerText = `Speed increased! Ready for Level ${level}?`;
+            playSfx(880, 'sine', 0.1, 0.8);
+        } else {
+            document.getElementById('msg-main').innerText = "GAME OVER";
+            document.getElementById('msg-sub').innerText = `Score: ${score}. Level Reached: ${level}`;
+            level = 1; score = 0; scoreEl.innerText = "SCORE: 0";
+        }
+    }
+
+    function togglePause() { 
+        if(!gameActive) return;
+        isPaused = !isPaused; 
+        overlay.style.display = isPaused ? 'flex' : 'none'; 
+        document.getElementById('msg-main').innerText = "PAUSED";
+    }
+
+    function drawSelectionLines() {
+        ctx.clearRect(0, 0, 500, 500);
+        if (selection.length < 2) return;
+        ctx.beginPath(); ctx.strokeStyle = "rgba(255, 204, 0, 0.4)"; ctx.lineWidth = 20; ctx.lineCap = 'round';
+        selection.forEach((el, i) => {
+            const x = el.offsetLeft + 19, y = el.offsetTop + 19;
+            if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+    }
+
+    function shuffleTiles() {
+        playSfx(150, 'sawtooth', 0.05, 0.3);
+        document.querySelectorAll('.tile:not(.hidden)').forEach(t => {
+            const rx = (Math.random()-0.5)*40, ry = (Math.random()-0.5)*40;
+            t.style.transform = `translate(${rx}px, ${ry}px) rotate(10deg)`;
+            setTimeout(() => t.style.transform = 'none', 500);
+        });
+    }
+
+    function hintWord() {
+        const rem = dictionary.filter(w => !found.includes(w));
+        if(!rem.length) return;
+        const target = rem[0][0];
+        document.querySelectorAll('.tile').forEach(t => {
+            if(t.innerText === target) { t.classList.add('hinted'); setTimeout(() => t.classList.remove('hinted'), 2000); }
+        });
+    }
+
+    function updateBank() {
+        const bank = document.getElementById('word-bank');
+        bank.innerHTML = dictionary.map(w => `<span class="word-item ${found.includes(w) ? 'found' : ''}">${w}</span>`).join('');
+    }
+
+    initGrid();
+</script>
+</body>
+</html>

@@ -1,0 +1,569 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: sans-serif;
+            overflow: hidden; /* Prevents the whole page from bouncing */
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Vertical Scroll for both sides */
+        .left-side, .right-side {
+            height: 100vh;
+            overflow-y: auto; 
+            padding: 40px;
+            box-sizing: border-box;
+        }
+
+        .left-side {
+            flex: 1;
+            background-color: #000000;
+            color: white;
+        }
+
+        .right-side {
+            flex: 2;
+            background-color: gold;
+            color: white;
+        }
+
+        /* --- Horizontal Scroll Section --- */
+        .horizontal-wrapper {
+            display: flex;
+            overflow-x: auto;
+            gap: 20px;
+            padding: 20px 0;
+            /* Smooth scrolling for touch devices */
+            scroll-snap-type: x mandatory; 
+            -webkit-overflow-scrolling: touch;
+            cursor: pointer;
+        }
+
+        .scroll-item {
+            flex: 0 0 170px; 
+            height: 170px;
+            background: black; 
+            border-radius: 15px; /* The radius you want */
+            overflow: hidden;    /* Important: clips the image to the radius */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+
+        .scroll-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;  /* This makes the image fill the box without stretching */
+            display: block;
+        }
+
+
+        .scroll-item span {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            -size: 12px;
+        }
+
+        
+        .scroll-item {
+          transition: transform 0.3s ease, box-shadow 0.3s ease; /* Smooths the animation */
+        }
+
+        .scroll-item:hover {
+          /* offset-x | offset-y | blur-radius | spread-radius | color */
+           box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5); 
+           transform: translateY(-9px); /* Optional: lifts the item slightly */
+          }
+
+        .img{
+          height: 300px;
+          width: 300px;
+        }
+
+        /* Custom Scrollbar Styling (Optional) */
+        .horizontal-wrapper::-webkit-scrollbar {
+            height: 8px;
+        }
+        .horizontal-wrapper::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Left Section -->
+        <aside class="left-side">
+            <h2>Chats</h2>
+            <p>Continue your convo</p>
+            <style>
+    /* WhatsApp List Styling */
+    .contact-list {
+        width: 100%;
+        margin-top: 30px;
+        border-top: 1px solid #222;
+    }
+
+    .contact-banner {
+        display: flex;
+        align-items: center;
+        padding: 12px 15px;
+        border-bottom: 1px solid #111;
+        cursor: pointer;
+        transition: background 0.2s;
+        text-decoration: none;
+        color: white;
+    }
+
+    .contact-banner:hover {
+        background: #1a1a1a;
+    }
+
+    /* Avatar */
+    .avatar {
+        width: 50px;
+        height: 50px;
+        background: #333;
+        border-radius: 50%;
+        margin-right: 15px;
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+
+    .avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Contact Info */
+    .contact-info {
+        flex-grow: 1;
+        overflow: hidden;
+    }
+
+    .contact-top {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+    }
+
+    .contact-name {
+        font-weight: bold;
+        font-size: 15px;
+        color: #ece5dd; /* WhatsApp white */
+    }
+
+    .contact-time {
+        font-size: 11px;
+        color: #8696a0; /* WhatsApp grey */
+    }
+
+    .contact-msg {
+        font-size: 13px;
+        color: #8696a0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+</style>
+
+<!-- Add this inside your .left-side div, under the game area -->
+<div class="contact-list">
+    
+    <!-- Banner 1 -->
+    <style>
+    /* Online Status Indicator */
+    .avatar-wrapper {
+        position: relative;
+        flex-shrink: 0;
+        margin-right: 15px;
+    }
+
+    .online-indicator {
+        position: absolute;
+        bottom: 2px;
+        right: 2px;
+        width: 12px;
+        height: 12px;
+        background: #00a884; /* WhatsApp Online Green */
+        border: 2px solid var(--bg-black);
+        border-radius: 50%;
+        display: none; /* Hidden by default */
+    }
+
+    .online-indicator.active {
+        display: block;
+    }
+
+    /* Transition for clearing notifications */
+    .unread-dot {
+        transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .unread-dot.read {
+        opacity: 0;
+        transform: scale(0);
+        pointer-events: none;
+    }
+</style>
+
+<!-- Sidebar Content -->
+<div class="contact-list" id="contact-list">
+    
+    <!-- Contact 1 -->
+    <div class="contact-banner" onclick="markAsRead(this)">
+        <div class="avatar-wrapper">
+            <div class="avatar"><img src="https://pravatar.cc" alt="p1"></div>
+            <div class="online-indicator active"></div> <!-- Online -->
+        </div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">Project Manager</span>
+                <div class="contact-meta">
+                    <span class="contact-time">10:45 AM</span>
+                    <div class="unread-dot">2</div>
+                </div>
+            </div>
+            <div class="contact-msg">The new G-Blitz levels are ready for testing.</div>
+        </div>
+    </div>
+
+    <!-- Contact 2 -->
+    <div class="contact-banner" onclick="markAsRead(this)">
+        <div class="avatar-wrapper">
+            <div class="avatar"><img src="https://pravatar.cc" alt="p2"></div>
+            <div class="online-indicator"></div> <!-- Offline -->
+        </div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">Lead Developer</span>
+                <div class="contact-meta">
+                    <span class="contact-time">Yesterday</span>
+                    <div class="unread-dot">1</div>
+                </div>
+            </div>
+            <div class="contact-msg">I've updated the apk.html link as requested.</div>
+        </div>
+    </div>
+
+    <!-- Contact 3 -->
+    <div class="contact-banner" onclick="markAsRead(this)">
+        <div class="avatar-wrapper">
+            <div class="avatar"><img src="https://pravatar.cc" alt="p3"></div>
+            <div class="online-indicator active"></div> <!-- Online -->
+        </div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">Design Team</span>
+                <div class="contact-meta">
+                    <span class="contact-time">Monday</span>
+                </div>
+            </div>
+            <div class="contact-msg">Check the grey section for the updated gallery.</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    /**
+     * Clears the unread notification dot when a banner is clicked
+     * @param {HTMLElement} element - The clicked contact banner
+     */
+    function markAsRead(element) {
+        const dot = element.querySelector('.unread-dot');
+        if (dot) {
+            dot.classList.add('read');
+            // Optional: Sfx for marking as read
+            if (typeof sfx === 'function') sfx(440, 'sine', 0.02, 0.1);
+        }
+    }
+
+    // Logic for Search (Integrated from previous step)
+    function filterContacts() {
+        let input = document.getElementById('contact-search').value.toLowerCase();
+        let banners = document.querySelectorAll('.contact-banner');
+        banners.forEach(banner => {
+            let name = banner.querySelector('.contact-name').innerText.toLowerCase();
+            banner.style.display = name.includes(input) ? "flex" : "none";
+        });
+    }
+</script>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="c:\Users\EMMANUJEL\Downloads\WhatsApp Image 2026-04-19 at 4.47.18 PM.jpeg" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">Project Manager</span>
+                <span class="contact-time">10:45 AM</span>
+            </div>
+            <div class="contact-msg">The new G-Blitz levels are ready for testing.</div>
+        </div>
+    </a>
+
+    <!-- Banner 2 -->
+    <a href="#" class="contact-banner">
+        <div class="avatar"><img src="c:\Users\EMMANUJEL\Downloads\winter-sports-2026-begin-6753651837111035-lsg.png" alt="profile picture"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">Lead Developer</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">I've updated the apk.html link as requested.</div>
+        </div>
+    </a>
+
+    <!-- Banner 3 -->
+    <a href="#" class="contact-banner">
+        <div class="avatar"><img src="c:\Users\EMMANUJEL\Downloads\WhatsApp Image 2026-03-24 at 4.19.40 PM.jpeg"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">Design Team</span>
+                <span class="contact-time">Monday</span>
+            </div>
+            <div class="contact-msg">Check the grey section for the updated gallery.</div>
+        </div>
+    </a>
+    <a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+    <a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">P</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+    <a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">Mr. Frank</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Ok sir.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">T-JaY</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Ibeat u, 4-0..better luck next time.</div>
+        </div>
+    </a>
+    <a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+<a href="#" class="contact-banner">
+        <div class="avatar"><img src="" alt="p1"></div>
+        <div class="contact-info">
+            <div class="contact-top">
+                <span class="contact-name">+1 (08) 79786</span>
+                <span class="contact-time">Yesterday</span>
+            </div>
+            <div class="contact-msg">You: Good night.</div>
+        </div>
+    </a>
+
+
+</div>
+
+            <div style="height: 1200px;"> <!-- Placeholder for long content --> </div>
+        </aside>
+
+        <!-- Right Section -->
+        <main class="right-side">
+            <h2>🎮GAME HUB🎮</h2>
+            
+            <h3>Suggested games</h3>
+            <div class="horizontal-wrapper">
+                <div class="scroll-item"><a href="word.html"><img src="c:\Users\EMMANUJEL\Downloads\WhatsApp Image 2026-04-19 at 4.47.18 PM (11).jpeg" alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src="c:\Users\EMMANUJEL\Downloads\WhatsApp Image 2026-04-19 at 4.47.18 PM (14).jpeg" alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src="c:\Users\EMMANUJEL\Downloads\WhatsApp Image 2026-04-19 at 4.47.18 PM (10).jpeg" alt="image"></a></div>
+                <div class="scroll-item"><a href="bball.html"><img src="c:\Users\EMMANUJEL\Downloads\WhatsApp Image 2026-04-19 at 4.47.18 PM (12).jpeg" alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src="c:\Users\EMMANUJEL\Downloads\WhatsApp Image 2026-04-19 at 4.47.18 PM (15).jpeg" alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src="" alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+            </div>
+            <details>
+                <summary>More Content</summary>
+                <div class="scroll-item"><a href=""><img src="c:\Users\EMMANUJEL\Downloads\WhatsApp Image 2026-04-19 at 4.47.18 PM (5).jpeg" alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src="" alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>               
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>               
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>               
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>               
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>               
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>               
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>                
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+                <div class="scroll-item"><a href=""><img src=" " alt="image"></a></div>
+            </details>
+</body>
+</html>
